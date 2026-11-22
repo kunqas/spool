@@ -20,7 +20,8 @@
        (when (and (eq? flag 'regular) (string-suffix? ".html" file))
          (let* ((body (read-file file))
                 (m (string-match "<!-- TITLE: ([^\n]+) -->" body))
-                (title (if m (match:substring m 1) "kunqa's website"))
+                (title (string-append "Spool - "
+                         (if m (match:substring m 1))))
                 (out (substring file 4)))
            (system* "mkdir" "-p" (dirname out))
            (call-with-output-file out
