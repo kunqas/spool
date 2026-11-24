@@ -119,3 +119,62 @@ summary:hover {
 details img {
   margin-top: 12px;
 }
+
+pre {
+  background: #202224;
+  border: 1px solid #55585a;
+  padding: 12px;
+  overflow-x: auto;
+}
+
+code {
+  font-family: monospace;
+}
+
+mark {
+  background-color: #183d7a;
+  color: #e4e4e4;
+  padding: 1px 4px;
+}
+
+.code-block {
+  border: 1px solid #55585a;
+  background: #202224;
+  margin: 14px 0;
+}
+
+.code-block summary {
+  display: block;
+  padding: 6px 10px;
+  border-bottom: 1px solid #55585a;
+}
+
+.code-block pre {
+  margin: 0;
+  border: none;
+  padding: 14px;
+  overflow-x: auto;
+  background: #202224;
+}
+
+.code-block code {
+  font-family: monospace;
+  font-size: 14px;
+}
+
+.code-file + .code-file {
+  border-top: 1px solid #55585a;
+}
+
+.code-filename {
+  padding: 8px 14px;
+  color: #a2c4e3;
+  font-size: 13px;
+  border-bottom: 1px solid #383a3c;
+}
+
+.code-file pre {
+  margin: 0;
+  border: none;
+  border-radius: 0;
+}
