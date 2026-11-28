@@ -178,3 +178,23 @@ mark {
   border: none;
   border-radius: 0;
 }
+
+.page {
+  max-width: 680px;
+  margin: 0 auto;
+  background-color: #2f3133;
+  padding: 14px 20px;
+  border: 5px solid #55585a;
+  box-shadow: 6px 6px 0 #45484c;
+}
+
+body {
+  background-color: #181818;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #181818,
+    #181818 0.5px,
+    #1f1f21 0.5px,
+    #1f1f21 1px
+  );
+}

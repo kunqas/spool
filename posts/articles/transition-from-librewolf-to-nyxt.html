@@ -1,0 +1,83 @@
+<!-- SPDX-FileCopyrightText: 2026 kunqa <kunqa@disroot.org> -->
+
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/code.css">
+    <link rel="icon" type="image/png" href="/assets/spool-logo.png">
+    <title>Spool - Transition from Librewolf to Nyxt</title>
+  </head>
+  <body>
+    <div class="page">
+      <header class="top-bar">
+        <span class="site-brand">
+          <img src="/assets/spool-logo.png">Spool - Transition from Librewolf to Nyxt</span>
+        <nav>
+          <a href="/">Home</a>
+          <a href="/public.pgp">PGP</a>
+        </nav>
+      </header>
+      <main>
+<!-- TITLE: Transition from Librewolf to Nyxt -->
+<!-- SPDX-FileCopyrightText: 2026 kunqa <kunqa@disroot.org> -->
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
+<h2>New desing "Nova"</h2>
+
+<p>According to the <a href="https://connect.mozilla.org/t5/discussions/firefox-s-new-design-your-feedback-and-what-s-changing-in/m-p/147462/highlight/true#M61083">latest news</a>, relise <a href="https://www.firefox.com/en-US/firefox/162.0beta/releasenotes/">Firefox 162</a> remove settings "browser.nova.enabled", she allowed to return old browser design. The new design "<a href="https://blog.mozilla.org/addons/2026/09/29/nova-is-here-what-changes-for-your-firefox-theme/">Nova</a>" broken full <a href="https://codeberg.org/kunqa/configs-for-guix/src/branch/main/modules/home/librewolf.scm">my CSS theme</a>. Many releases also broke it, but it can be restored by rewriting the code. But relise Firefox 162 completely removed this opportunity. Because of this many part of design Firefox are hardcoded, just like in Chrome.</p>
+
+<details>
+  <summary>Open ⌄</summary>
+  <img src="/assets/posts/firefox-nova.png">
+</details>
+
+<p>Why I wrote about <a href="https://librewolf.net/">Librewolf</a>, but I'm writing about Firefox, becouse Librewolf least it works Firefox, but don't touch so deep design changes. So remove settings "browser.nova.enabled" same will Librewolf.</p>
+
+<p>This doesn't suit me very much, so I'm can started looking a new browser for myself. And so I found 2 options to replace Firefox.</p>
+<ul>
+  <li><p><b>1.</b> <a href="https://ungoogled-software.github.io/ungoogled-chromium-binaries/">ungoogled-chromium</a>. In my view it is great browser, I would even say Chromium faster compared to Firefox, and more memory save. But it is Chromium, so design hardcoded on <a href="https://isocpp.org/">C++</a>, and don't support userChrome.css theme.</p></li>
+  <li><p><b>2.</b> <a href="https://nyxt-browser.com/">Nyxt</a>. I think I will tell you in more detail in the next block</p></li>
+</ul>
+
+<h2>What is Nyxt?</h2>
+<p>Let's start with this what is Nyxt written a <a href="https://lisp-lang.org/">Common Lisp</a> and you know that I like Lisp dialects, so a big plus. The browser is completely sharpened on work with a keybord, which allows work more fast a browser. Also Nyxt have 2 backends are a <a href="https://github.com/chromiumembedded/cef">CEF</a> and <a href="https://webkitgtk.org/">WebKitGTK</a>. I think CEF more current for day, because a faster compared WebKitGTK, support other Chrome extensions and 99.9% site. But WebKitGTK is more memory save, stable and easier to builde. The big plus a Nyxt then wath you can tune it absolutely as you want. I really liked Nyxt, so I decided to assembly it for <a href="https://guix.gnu.org/">Guix</a>.</p>
+
+<img src="/assets/posts/kill-buffers.png">
+
+<h2>Nyxt from mpupgg</h2>
+
+<p>It turned out that Nyxt was removed from Guix a long time ago. So I built from my channels - <a href="https://codeberg.org/kunqa/mpupgg">mpupgg</a>. For now I built Nyxt only with WebKitGTK, but in the futures I will add CEF. I will write here if update with CEF. If you want use Nyxt on Guix, that added mpupgg to you guix-channels.</p>
+
+<p><mark><b>channels.scm</b></mark></p>
+<div class="code-file">
+  <pre class="highlight"><code><span class="p">(</span><span class="nb">cons</span> <span class="p">(</span><span class="nf">channel</span>
+       <span class="p">(</span><span class="nf">name</span> <span class="ss">&#39;mpupgg</span><span class="p">)</span>
+       <span class="p">(</span><span class="nf">url</span> <span class="s2">&quot;https://codeberg.org/kunqa/mpupgg.git&quot;</span><span class="p">)</span>
+       <span class="p">(</span><span class="nf">branch</span> <span class="s2">&quot;main&quot;</span><span class="p">))</span>
+     <span class="nv">%default-channels</span><span class="p">)</span></code></pre>
+</div>
+
+<p>and</p>
+
+<div class="code-file">
+  <pre class="highlight"><code><span class="gp">~ &gt;</span> guix pull
+<span class="gp">~ &gt;</span> guix install nyxt</code></pre>
+</div>
+
+<!-- SPDX-FileCopyrightText: 2026 kunqa <kunqa@disroot.org> -->
+
+
+</main>
+      <footer>
+        <p>Made by Kunqa in GNU Emacs &amp; GIMP. Hosted on Codeberg.</p>
+        <p>
+          Code: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPLv3</a> &middot;
+          Art &amp; posts: <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> &middot;
+          <a href="https://codeberg.org/kunqa/pages">Source code</a>
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>
