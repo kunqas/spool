@@ -193,8 +193,8 @@ body {
   background-image: repeating-linear-gradient(
     -45deg,
     #181818,
-    #181818 0.5px,
-    #1f1f21 0.5px,
-    #1f1f21 1px
+    #181818 10px,
+    #1f1f21 10px,
+    #1f1f21 12px
   );
 }
