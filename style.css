@@ -187,14 +187,3 @@ mark {
   border: 5px solid #55585a;
   box-shadow: 6px 6px 0 #45484c;
 }
-
-body {
-  background-color: #181818;
-  background-image: repeating-linear-gradient(
-    -45deg,
-    #181818,
-    #181818 10px,
-    #1f1f21 10px,
-    #1f1f21 12px
-  );
-}
