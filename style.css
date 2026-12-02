@@ -135,6 +135,9 @@ mark {
   background-color: #183d7a;
   color: #e4e4e4;
   padding: 1px 4px;
+  display: inline-block;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .code-block {
@@ -186,4 +189,52 @@ mark {
   padding: 14px 20px;
   border: 5px solid #55585a;
   box-shadow: 6px 6px 0 #45484c;
+}
+
+.page img.post-img-right {
+  float: right !important;
+  width: 240px !important;
+  max-width: 45% !important;
+  margin: 0 0 12px 20px !important;
+}
+
+.code-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #202224;
+  margin: 14px 0;
+}
+
+.code-split .code-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.code-split .code-col + .code-col {
+  border-left: 3px solid #55585a;
+}
+
+.code-split pre {
+  margin: 0;
+  border: none;
+  padding: 12px;
+  overflow-x: auto;
+  flex: 1;
+}
+
+.code-split code {
+  font-family: monospace;
+  font-size: 10px;
+}
+
+@media (max-width: 640px) {
+  .code-split {
+    grid-template-columns: 1fr;
+  }
+
+  .code-split .code-col + .code-col {
+    border-left: none;
+
+  }
 }

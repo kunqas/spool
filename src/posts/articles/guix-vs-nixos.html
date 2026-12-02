@@ -1,0 +1,107 @@
+<!-- TITLE: Differences between Guix and NixOS & Why I ditched NixOS -->
+<!-- SPDX-FileCopyrightText: 2026 kunqa <kunqa@disroot.org> -->
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
+<h2>Introduction</h2>
+
+<p><b>I'm</b> active user <a href="https://edolstra.github.io/pubs/phd-thesis.pdf#page=3">declarative</a> systems: <a href="https://nixos.org">NixOS</a> and <a href="https://guix.gnu.org">GNU Guix System</a>. I wanted to tell you about my experience from <b>Guix</b> and <b>NixOS</b>, also disassemble why I ditched <b>NixOS</b> in favor of <b>Guix</b>.</p>
+
+<p><b>I</b> acctivly worked to <b>NixOS</b> already <b>9 months</b>, it is my first declarative distribution. I liked the idea of a declarative deterministic distribution, because very comfortable have system configuration in which there will be full behavior system and all packages. Approximately 1.5 year ago I started used declarative systems how a main OS.</p>
+
+<img style="float: right; width: 300px; max-width: 50%;" src="/assets/posts/listen-half.png">
+
+<p><b>After NixOS</b> I changed it a <b>GNU Guix System</b>, why? I'm big fan and user of <b>GNU Emacs</b>, where I met a dialect <b>Lisp</b> - <a href="https://www.gnu.org/software/emacs/manual/elisp.html">ELisp</a>. I really liked this programming language, it was very unusual and it was the freedom to expand the environment and add my own macros, so I can program the language while writing the code, thus is awesome. And when I found for <b>Guix</b>, where full system built on <a href="https://www.gnu.org/software/guile/">GNU Guile Scheme</a>, that next the right step was a transition to Guix. But after the transition, I learned even more advantages of <b>GNU Guix System</b> compared to <b>NixOS</b>.</p>
+
+<h2>Nix DSL vs. GNU Guile Scheme</h2>
+
+<p><b>First</b> of all, <b>Guix</b> is based on <b>Nix</b>, but doesn't use <b>Nixpkgs</b> or the <b>Nix language</b> itself. It is fully rewritten in <b>Guile</b>, that is, in dialect <b>Lisp</b>. <b>Guix</b> only takes a piece of code in C++ from nix-daemon to make <mark>/gnu/store/</mark>.</p>
+
+
+<p><b>Nix</b> itself is a <a href="https://en.wikipedia.org/wiki/Domain-specific_language">DSL</a>, it is written only under narrowly focused tasks, such as declarative descriptions of configurations and packages. The main problem is that you spend time learning a whole separate language, which is completely useless outside of <b>NixOS</b> - just <b>dead weight in your head</b>. And as soon as you need real logic inside your configuration, the <b>Nix DSL</b> hits a wall, and you still have to drag in <a href="https://www.gnu.org/software/bash/">Bash</a>, <a href="https://www.python.org/">Python</a>, or other programing languages. Also <b>Nix</b> is written in other programing languages, for example: <a href="https://isocpp.org/">С++</a>, <a href="https://www.c-language.org/">C</a>, <a href="https://nix.dev/tutorials/nix-language.html">Nix</a>, <b>Python</b>, <b>Bash</b> and other. Moreover, under the hood in <b>Nix</b>, when rebuilding the system, everything ultimately comes down to the fact that <b>Nix</b> glues together huge sheets of <b>Bash scripts</b> and runs them through the shell as a builder for derivations. In my view this pulls many garbage and problems. Another huge difference is how they handle errors. In <b>Nix</b>, because of lazy evaluation and glued-together <b>Bash scripts</b>, a single mistake dumps a huge wall of unreadable stack traces from inside <mark>nixpkgs</mark> - or points to a line in a generated Bash script where you have no idea what actually broke. But in <b>Guix</b>, this is implemented much simpler and more elegant.</p>
+
+<p><b>In</b> turn, <b>GNU Guile Scheme</b> is a full programming language. With it, you can expand your configs as you wish, using the same language in which you write your config and describe packages. For example, if you want to write your service or script for <b>Nix</b>, then you will have to write a <b>Bash</b> script, wrapping it <mark>'' ... ''</mark>, there is no syntax highlighting or syntax checking, and this is just an <b>ugly hack</b>. And on <b>Guix</b> you just write everything in <b>Guile</b> - it is really simple. In <b>Guix</b>, even the <b>sandbox builder</b> itself is <b>Guile</b>: there are no ugly hacks with generating <b>Bash scripts</b> - pure Scheme runs everywhere, from high-level configs down to the lowest level of building. In <b>Guix</b>, since everything runs on pure <b>Guile Scheme</b>, you immediately get a clean backtrace showing the exact file, line number, and cause of the error - just like in any normal programming language. Also, <b>Guix</b> is <b>98.4%</b> written in <b>Guile Scheme</b>, this makes it architecturally cleaner. </p>
+
+<div class="code-split">
+  <div class="code-col">
+    <div class="code-filename">Nix - Nix + Bash</div>
+    <pre>
+      <code>
+pkgs<span class="o">.</span>writeShellScriptBin <span class="s2">&quot;start-river&quot;</span> <span class="s s-Multiline">&#39;&#39;</span>
+<span class="s s-Multiline">  unset DISPLAY</span>
+<span class="s s-Multiline">  USER_ID=$(id -u)</span>
+<span class="s s-Multiline">  export XDG_RUNTIME_DIR=&quot;/run/user/$USER_ID&quot;</span>
+<span class="s s-Multiline">  if [ ! -d &quot;$XDG_RUNTIME_DIR&quot; ]; then</span>
+<span class="s s-Multiline">    export XDG_RUNTIME_DIR=&quot;/tmp/run-$USER_ID&quot;</span>
+<span class="s s-Multiline">    mkdir -p &quot;$XDG_RUNTIME_DIR&quot;</span>
+<span class="s s-Multiline">    chmod 700 &quot;$XDG_RUNTIME_DIR&quot;</span>
+<span class="s s-Multiline">  fi</span>
+
+<span class="s s-Multiline">  export XDG_SESSION_TYPE=wayland</span>
+<span class="s s-Multiline">  export XDG_CURRENT_DESKTOP=river</span>
+
+<span class="s s-Multiline">  exec </span><span class="si">${</span>pkgs<span class="o">.</span>dbus<span class="si">}</span><span class="s s-Multiline">/bin/dbus-run-session \</span>
+<span class="s s-Multiline">    </span><span class="si">${</span>pkgs<span class="o">.</span>river<span class="si">}</span><span class="s s-Multiline">/bin/river</span>
+<span class="s s-Multiline">&#39;&#39;</span>
+      </code></pre>
+  </div>
+
+  <div class="code-col">
+    <div class="code-filename">Guix - GNU Guile Scheme </div>
+    <pre>
+      <code>
+<span class="p">(</span><span class="nb">program-file</span> <span class="s2">&quot;start-river&quot;</span>
+  <span class="o">#~</span><span class="p">(</span><span class="k">begin</span>
+      <span class="p">(</span><span class="nb">unsetenv</span> <span class="s2">&quot;DISPLAY&quot;</span><span class="p">)</span>
+      <span class="p">(</span><span class="k">let*</span> <span class="p">((</span>uid <span class="p">(</span><span class="nb">number-&gt;string</span> <span class="p">(</span><span class="nb">getuid</span><span class="p">)))</span>
+             <span class="p">(</span>run-dir <span class="p">(</span><span class="nb">string-append</span> <span class="s2">&quot;/run/user/&quot;</span> uid<span class="p">))</span>
+             <span class="p">(</span>tmp-dir <span class="p">(</span><span class="nb">string-append</span> <span class="s2">&quot;/tmp/run-&quot;</span> uid<span class="p">)))</span>
+        <span class="p">(</span><span class="k">if</span> <span class="p">(</span><span class="nb">file-exists?</span> run-dir<span class="p">)</span>
+            <span class="p">(</span><span class="nb">setenv</span> <span class="s2">&quot;XDG_RUNTIME_DIR&quot;</span> run-dir<span class="p">)</span>
+            <span class="p">(</span><span class="k">begin</span>
+              <span class="p">(</span><span class="nb">mkdir</span> tmp-dir <span class="mi">#o700</span><span class="p">)</span>
+              <span class="p">(</span><span class="nb">chmod</span> tmp-dir <span class="mi">#o700</span><span class="p">)</span>
+              <span class="p">(</span><span class="nb">setenv</span> <span class="s2">&quot;XDG_RUNTIME_DIR&quot;</span> tmp-dir<span class="p">))))</span>
+
+      <span class="p">(</span><span class="nb">for-each</span>
+       <span class="p">(</span><span class="k">lambda</span> <span class="p">(</span>var<span class="p">)</span>
+         <span class="p">(</span><span class="nb">setenv</span> <span class="p">(</span><span class="nb">car</span> var<span class="p">)</span> <span class="p">(</span><span class="nb">cdr</span> var<span class="p">)))</span>
+       <span class="o">&#39;</span><span class="p">((</span><span class="s2">&quot;XDG_SESSION_TYPE&quot;</span> <span class="o">.</span> <span class="s2">&quot;wayland&quot;</span><span class="p">)</span>
+         <span class="p">(</span><span class="s2">&quot;XDG_CURRENT_DESKTOP&quot;</span> <span class="o">.</span> <span class="s2">&quot;river&quot;</span><span class="p">)))</span>
+
+      <span class="p">(</span><span class="nb">execl</span> <span class="o">#$</span><span class="p">(</span><span class="nb">file-append</span> dbus <span class="s2">&quot;/bin/dbus-run-session&quot;</span><span class="p">)</span>
+             <span class="s2">&quot;dbus-run-session&quot;</span>
+             <span class="o">#$</span><span class="p">(</span><span class="nb">file-append</span> river <span class="s2">&quot;/bin/river&quot;</span><span class="p">))))</span>
+      </code></pre>
+  </div>
+</div>
+
+<h2>Systemd vs. GNU Shepherd</h2>
+
+<p><b>NixOS</b> uses <a href="https://systemd.io/">systemd</a> as it is <b>init system</b>. It is a plus that it is used in many distros and <b>systemd</b> has become the standard <b>init system</b> for <a href="https://github.com/torvalds/linux">Linux</a>. Of course, many people are ready to argue with this, including me, but let's face it. Yea, you can tune <b>systemd</b> trought <b>Nix</b> options - <mark>systemd.service.(name)</mark>, but under the hood <b>Nix</b> generates ordinary <b>INI</b> <mark>.service</mark> files. If you want can written your custom service, then you'll have to will build configuration in <b>bash scripts</b> and for this you will have it are to know separate <b>unit-file</b> syntax. Also, <b>systemd</b> itself is a huge monolithic piece <b>C</b> code, which in turn pulls a bunch garbage, which you won't use.</p>
+
+<p><b>Guix</b> uses <a href="https://shepherding.services/">GNU Shepherd</a>, it runs as <b>PID 1</b> on <b>Guix System</b> and manages user services for <b>Guix Home</b>. <b>GNU Shepherd</b> written in <b>Guile</b> and can be extended in the same language, like fully <b>Guix</b>. That's it, just write in <b>GNU Guile Scheme</b> and don't worry about <b>100 other languages</b>.</p>
+
+<h2>Flakes vs. Channels & Time-Machine & Packages</h2>
+
+<p><b>Nix</b> doesn't have a single, approach to package and system management. Classic <mark>configuration.nix</mark> is considered a base, but without it the meaning of the declarative approach is lost. And <a href="https://wiki.nixos.org/wiki/Flakes">Flakes</a>, which corrects his problems, has been under the experimental-features flag for many years. Because of this, it is unclear what is happening in the ecosystem. Some have one approach, others have another, I personally think this is a big problem.</p>
+
+<p><b>Flakes</b> themselves are tightly tied to <a href="https://git-scm.com/">Git</a>. When your local configuration lives in a <b>Git</b> repository, <b>Nix</b> copies your entire repository folder into <mark>/nix/store</mark> on every single rebuild - including images, docs, wallpapers, and any other unrelated clutter sitting next to your <mark>flake.nix</mark>. Even worse, if you create a new file in your config directory and forget to run <mark>git add</mark>, <b>Flakes</b> simply pretend it doesn't exist and fail with an error.</p>
+
+<img style="float: right; width: 260px; max-width: 45%;" src="/assets/posts/meditate.png">
+
+<p>In <b>Guix</b>, there is no split between "classic" and "experimental" - there is just one unified, stable approach right out of the box. External <b>package repositories</b> are defined in a single <mark>channels.scm</mark> file written in standard <b>Guile Scheme</b>, and you can pin the exact commits of all your <b>channels</b> for full reproducibility with a single command <mark>guix describe -f channels</mark>. Meanwhile, your local configs <mark>config.scm</mark> and <mark>home-configuration.scm</mark> stay ordinary files on disk: <b>Guix</b> doesn't force you to track them in <b>Git</b>, run <mark>git add</mark> before every check, or dump your entire directory clutter into <mark>/gnu/store</mark> on every rebuild. And if you ever need to roll back or run packages from an older state, <b>Guix</b> has <mark>guix time-machine</mark> built straight in - letting you jump to any commit in history and build a package or an entire system from that exact point in time without ugly workarounds.</p>
+
+<h3>What I thinks about packages on Guix/Nix</h3>
+
+<p>I really like that <b>Guix</b> uses only <a href="https://en.wikipedia.org/wiki/The_Free_Software_Definition">Free Software</a> by default. Even when I needed proprietary packages, I could simply add <a href="https://gitlab.com/nonguix/nonguix">nonguix</a> or other third-party channels(for example myself - mpupgg) and install the necessary packages. What I appreciate even more is that <b>Guix</b> maintainers actively patch packages to strip out <b>binary blobs</b> and make them fully free. Also, <b>Guix</b> uses a <a href="https://en.wikipedia.org/wiki/Rolling_release">rolling-release</a> model, which really appeals to me. You always get the freshest packages - you just run <mark>guix pull</mark> and update everything globally without waiting for big versioned releases.</p>
+
+<p>Of course, in <b>NixOS</b> you can use the unstable branch of the repository and get new packages, but this is not the same as <b>rolling-release</b>. The branches themselves updated in unstable are not added one at a time, but are released in batches of many packages at a time. And in this unstable branch they are checked only by the system - <a href="https://wiki.nixos.org/wiki/Hydra">Hydra</a>. It allows a package into the unstable branch if it's just built, but it can't test whether it works, which makes the unstable branch in <b>NixOS</b> quite unstable. <b>Guix</b> is much stricter in this regard; before updating, members of <b>Guix</b> meticulously check everything in the package assembly, run it through <a href="https://guix.gnu.org/cuirass/">Cuirass</a> and install the package themselves in the system and test it. I myself have encountered this experience; they even pay attention to. at the end of the sentence, or a link to the repository, if there is <mark>.git</mark> there, they say to remove it.</p>
+
+<h2>What have we come to?</h2>
+
+<p>Thus, I analyzed the disadvantages of <b>NixOS</b> because of which I chose <b>Guix</b>. Of course, <b>Nix</b> has a great advantage in the form of a huge database of packages and a large community. But in all other respects, <b>Guix</b> is ahead of <b>Nix</b>.</p>
+
+<p>Pheeeeew, to be honest, I'm tired of writing this post. But while writing it, I definitely learned more about Guix and Nix, because before writing it I didn’t even know about half of it. I also improved my English very well, which I am incredibly happy about. Thank you very much for reading to the end, this is my 5 anniversary post, more to come. Bye! :)</p>
+
+
+ 
