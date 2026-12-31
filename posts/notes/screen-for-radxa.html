@@ -1,0 +1,106 @@
+<!-- SPDX-FileCopyrightText: 2026 kunqa <kunqa@disroot.org> -->
+
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/code.css">
+    <link rel="icon" type="image/png" href="/assets/spool-logo.png">
+    <title>Spool - Screen - QDtech MPI5001 on Radxa Rock 4D</title>
+  </head>
+  <body>
+    <div class="page">
+      <header class="top-bar">
+        <span class="site-brand">
+          <img src="/assets/spool-logo.png">Spool - Screen - QDtech MPI5001 on Radxa Rock 4D</span>
+        <nav>
+          <a href="/">Home</a>
+          <a href="/public.pgp">PGP</a>
+        </nav>
+      </header>
+      <main>
+<!-- TITLE: Screen - QDtech MPI5001 on Radxa Rock 4D -->
+<!-- SPDX-FileCopyrightText: 2026 kunqa <kunqa@disroot.org> -->
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
+<h2>The Problem</h2>
+
+<p><b>Quite</b> recently, I bought a 7-inch <b>QDtech MPI5001</b> screen for my <b>Radxa Rock 4D</b>, but I encountered many problems. Initially, I tested the screen on my main computer, which runs on the <mark>x86_64</mark> architecture. Everything worked great on the first try. However, on my <b>ARM SBC</b>, things went poorly; it just refused to work.</p>
+
+<p><b>At first</b>, I assumed the culprit was <a href="https://www.fsfla.org/ikiwiki/selibre/linux-libre/">linux-libre</a>, since my main PC runs regular <b>Linux</b> and I figured the free kernel was simply missing the required driver. To verify what was actually happening, I hooked up my <b>ThinkPad</b> over <b>UART</b> and checked the boot logs.</p>
+
+<p><b>It</b> turned out <mark>linux-libre</mark> had nothing to do with it. The real issue was the display's non-standard native resolution and pixel clock: when trying to initialize at <mark>1024x600</mark> (<b>51.4 MHz</b>), it would hang and crash because the <mark>rockchip-hdptx-phy</mark> driver didn't have the right timing configurations for it.</p>
+
+<h2>Forcing Resolution in Guix</h2>
+
+<p><b>To</b> get around this, I forced a standard resolution in my <b>Guix</b> system configuration by adding the <mark>video=HDMI-A-1:1280x720@60D</mark> kernel argument:</p>
+
+<p><a href="https://codeberg.org/kunqa/configs-for-guix/src/branch/main/modules/system/rock4d.scm"><b>modules/system/rock4d.scm</b></a></p>
+<div class="code-file">
+  <pre class="highlight"><code><span class="p">(</span><span class="k">define-public</span> rock4d-os
+  <span class="p">(</span><span class="nb">operating-system</span>
+    <span class="p">(</span><span class="k">inherit</span> %common-operating-system<span class="p">)</span>
+    <span class="p">(</span><span class="nb">host-name</span> <span class="s2">&quot;rock4d&quot;</span><span class="p">)</span>
+    <span class="p">(</span><span class="nb">kernel</span> linux-libre-arm64-generic<span class="p">)</span>
+    <span class="p">(</span><span class="nb">kernel-arguments</span>
+     <span class="p">(</span><span class="nb">list</span> <span class="s2">&quot;console=ttyS0,1500000&quot;</span>
+           <span class="s2">&quot;console=ttyFIQ0,1500000&quot;</span>
+           <span class="s2">&quot;console=tty0&quot;</span>
+ <span class="o">---&gt;</span>      <span class="s2">&quot;video=HDMI-A-1:1280x720@60D&quot;</span><span class="p">))</span></code></pre>
+</div>
+
+<p><b>After</b> rebuilding, everything kicked into gear and I finally had a working <b>TTY</b>.</p>
+
+<h2>The River Issue &amp; C Shim</h2>
+
+<img style="float: right; width: 380px; max-width: 55%; margin-left: 16px; margin-bottom: 12px;" src="/assets/posts/screen.jpg" alt="Radxa Rock 4D running river on QDtech MPI5001">
+
+<p><b>The</b> victory was short-lived, though - as soon as I tried launching <a href="https://isaacfreund.com/software/river/">river</a>, the screen crashed again. Just to isolate the issue, I tried another compositor, <a href="https://github.com/YaLTeR/niri">niri</a>, and it worked without a hitch. The difference boiled down to startup order: <b>niri</b> reads its config first and then launches <b>wlroots</b> with the requested settings, whereas <b>river</b> starts <b>wlroots</b> immediately, picks the <mark>PREFERRED</mark> mode from the display's <b>EDID</b> (the broken <mark>1024x600</mark>), crashes the screen, and only then reads its config to apply the right resolution.</p>
+
+<p><b>Without</b> a cleaner fix in mind, I wrote a small <b>shim library</b> in <b>C</b>. When <b>river</b> starts, the shim intercepts <mark>drmModeGetConnector</mark>, finds the working <mark>1280x720</mark> mode in the returned list, moves the <mark>PREFERRED</mark> flag onto it instead of <mark>1024x600</mark>, and passes the patched result back to <b>river</b>.</p>
+
+<p><a href="https://codeberg.org/kunqa/configs-for-guix/src/branch/main/modules/home/files/force-720p.c"><b>modules/home/files/force-720p.c</b></a></p>
+<div class="code-file">
+  <pre class="highlight"><code><span class="o">#define _GNU_SOURCE</span>
+<span class="o">#include &lt;dlfcn.h&gt;</span>
+<span class="o">#include &lt;xf86drmMode.h&gt;</span>
+
+drmModeConnectorPtr <span class="nb">drmModeGetConnector</span><span class="p">(</span><span class="k">int</span> fd<span class="p">,</span> uint32_t id<span class="p">)</span> <span class="p">{</span>
+    <span class="k">static</span> drmModeConnectorPtr <span class="p">(</span><span class="o">*</span>real<span class="p">)(</span><span class="k">int</span><span class="p">,</span> uint32_t<span class="p">);</span>
+    <span class="k">if</span> <span class="p">(</span><span class="o">!</span>real<span class="p">)</span> real <span class="o">=</span> <span class="nb">dlsym</span><span class="p">(</span>RTLD_NEXT<span class="p">,</span> <span class="s2">&quot;drmModeGetConnector&quot;</span><span class="p">);</span>
+    drmModeConnectorPtr c <span class="o">=</span> real<span class="p">(</span>fd<span class="p">,</span> id<span class="p">);</span>
+    <span class="k">if</span> <span class="p">(</span><span class="o">!</span>c <span class="o">||</span> c<span class="o">-&gt;</span>connector_type <span class="o">!=</span> DRM_MODE_CONNECTOR_HDMIA<span class="p">)</span>
+        <span class="k">return</span> c<span class="p">;</span>
+    <span class="k">int</span> idx <span class="o">=</span> <span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+    <span class="k">for</span> <span class="p">(</span><span class="k">int</span> i <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> i <span class="o">&lt;</span> c<span class="o">-&gt;</span>count_modes<span class="p">;</span> i<span class="o">++</span><span class="p">)</span>
+        <span class="k">if</span> <span class="p">(</span>c<span class="o">-&gt;</span>modes<span class="p">[</span>i<span class="p">].</span>hdisplay <span class="o">==</span> <span class="mi">1280</span> <span class="o">&amp;&amp;</span>
+            c<span class="o">-&gt;</span>modes<span class="p">[</span>i<span class="p">].</span>vdisplay <span class="o">==</span> <span class="mi">720</span> <span class="o">&amp;&amp;</span>
+            c<span class="o">-&gt;</span>modes<span class="p">[</span>i<span class="p">].</span>vrefresh <span class="o">==</span> <span class="mi">60</span><span class="p">)</span>
+            idx <span class="o">=</span> i<span class="p">;</span>
+    <span class="k">if</span> <span class="p">(</span>idx <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="p">{</span>
+        <span class="k">for</span> <span class="p">(</span><span class="k">int</span> i <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> i <span class="o">&lt;</span> c<span class="o">-&gt;</span>count_modes<span class="p">;</span> i<span class="o">++</span><span class="p">)</span>
+            c<span class="o">-&gt;</span>modes<span class="p">[</span>i<span class="p">].</span>type <span class="o">&amp;=</span> <span class="o">~</span>DRM_MODE_TYPE_PREFERRED<span class="p">;</span>
+        c<span class="o">-&gt;</span>modes<span class="p">[</span>idx<span class="p">].</span>type <span class="o">|=</span> DRM_MODE_TYPE_PREFERRED<span class="p">;</span>
+    <span class="p">}</span>
+    <span class="k">return</span> c<span class="p">;</span>
+<span class="p">}</span></code></pre>
+</div>
+<!-- SPDX-FileCopyrightText: 2026 kunqa <kunqa@disroot.org> -->
+
+
+</main>
+      <footer>
+        <p>
+          Made by Kunqa in GNU Emacs &amp; GIMP. Hosted on Codeberg. &middot;
+          <a href="/posts/notes/english-in-posts.html">Why is grammar in posts bad?</a>
+        </p>
+        <p>
+          Code: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPLv3</a> &middot;
+          Art &amp; posts: <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> &middot;
+          <a href="https://codeberg.org/kunqa/pages">Source code</a>
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>
